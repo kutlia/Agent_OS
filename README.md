@@ -1,7 +1,5 @@
 # AgentOS 内核
 
-持续集成状态：[ci 工作流](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml)
-
 课程《计算机操作系统实现》期末大作业。以多智能体论文简报为验证场景的轻量 AgentOS 内核。
 
 ## 1 项目状态
@@ -129,5 +127,3 @@ $env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
 | `全量测试` | Python 3.11 与 3.12 上的全量用例，上传覆盖率产物 | 预期红灯，暂不阻塞 |
 
 模块完成以该模块单元测试全部通过为准，不以 CI 整体颜色为准。三个模块全部转绿后，移除 `全量测试` 的 `continue-on-error` 并加入必需检查；判据与步骤见 `docx/05-测试规范.md` 第 6 节与第 7 节。
-
-仓库为私有仓库，公开图片徽章无法匿名加载，因此状态以工作流链接给出。仓库转为公开后可改用徽章图片。
