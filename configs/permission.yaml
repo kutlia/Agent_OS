@@ -1,0 +1,31 @@
+roles:
+  search_agent:
+    default: deny
+    rules:
+      - tool: search_papers
+        decision: allow
+      - tool: read_paper
+        decision: allow
+
+  filter_agent:
+    default: deny
+    rules:
+      - tool: search_papers
+        decision: allow
+      - tool: read_paper
+        decision: allow
+
+  read_agent:
+    default: deny
+    rules:
+      - tool: read_paper
+        decision: allow
+
+  write_agent:
+    default: deny
+    rules:
+      - tool: read_paper
+        decision: allow
+      - tool: save_digest
+        path: "data/digest/*"
+        decision: allow

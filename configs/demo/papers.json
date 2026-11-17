@@ -1,0 +1,44 @@
+{
+  "papers": [
+    {
+      "paper_id": "P-001",
+      "title": "Graph Neural Networks for Intrusion Detection",
+      "abstract": "提出一种基于图神经网络的入侵检测方法，在三个公开数据集上提升召回率。",
+      "date": "2026-11-08",
+      "url": "https://example.org/papers/P-001",
+      "authors": ["Li", "Wang"]
+    },
+    {
+      "paper_id": "P-002",
+      "title": "Federated Learning under Byzantine Attacks",
+      "abstract": "研究联邦学习在拜占庭攻击下的鲁棒聚合策略。",
+      "date": "2026-11-08",
+      "url": "https://example.org/papers/P-002",
+      "authors": ["Chen", "Zhao"]
+    },
+    {
+      "paper_id": "P-003",
+      "title": "Prompt Injection in Tool-Using Agents",
+      "abstract": "系统评估工具调用型智能体面临的提示注入风险，并提出权限收口方案。",
+      "date": "2026-11-08",
+      "url": "https://example.org/papers/P-003",
+      "authors": ["Sun"]
+    },
+    {
+      "paper_id": "P-004",
+      "title": "Side-Channel Analysis of LLM Serving Systems",
+      "abstract": "分析大模型推理服务中的侧信道泄漏。",
+      "date": "2026-11-07",
+      "url": "https://example.org/papers/P-004",
+      "authors": ["Xu", "Gao"]
+    },
+    {
+      "paper_id": "P-005",
+      "title": "Password Strength Estimation Revisited",
+      "abstract": "重新审视口令强度估计方法。",
+      "date": "2026-11-08",
+      "url": "https://example.org/papers/P-005",
+      "authors": ["Zhang"]
+    }
+  ]
+}

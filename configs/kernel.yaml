@@ -1,0 +1,18 @@
+kernel:
+  runtime:
+    max_steps: 20
+    timeout_s: 300
+    max_repeat_actions: 3
+    context_token_budget: 6000
+    temperature: 0.2
+    confirm_timeout_s: 300
+  scheduler:
+    max_concurrent_runs: 4
+    max_llm_concurrency: 4
+    max_tool_concurrency: 4
+    retry_limit: 2
+    retry_backoff_s: [2.0, 8.0]
+    starvation_ticks: 3
+  db_path: data/agentos.db
+  policy_path: configs/permission.yaml
+  data_dir: data

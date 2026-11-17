@@ -1,0 +1,116 @@
+# AgentOS 内核
+
+课程《计算机操作系统实现》期末大作业。以多智能体论文简报为验证场景的轻量 AgentOS 内核。
+
+## 1 项目状态
+
+初始化阶段已完成：目录结构、冻结契约层、三个模块的接口骨架、完整测试用例、工程文档与质量门禁。
+
+当前测试处于红灯状态，原因是为各模块预留的接口桩抛出 `NotImplementedError`。这是预期状态，实现完成后转绿。
+
+## 2 目录结构
+
+```
+agent-os/
+├── README.md                 本文件，项目入口
+├── pyproject.toml            包定义、依赖、pytest/ruff/mypy 配置
+├── .gitignore
+├── .github/workflows/ci.yml  持续集成工作流
+├── docx/                     全部文档
+├── configs/                  运行配置与策略
+│   ├── kernel.yaml           内核配置样例
+│   ├── permission.yaml       权限策略样例
+│   └── demo/papers.json      演示用离线语料
+├── scripts/check.ps1         一键质量门禁
+├── src/agentos/
+│   ├── core/                 冻结契约层
+│   ├── exec/                 执行平面（成员 A）
+│   ├── state/                状态平面（成员 B）
+│   ├── control/              管控平面（成员 C）
+│   ├── apps/                 演示应用与只读面板（成员 C）
+│   └── eval/                 评测指标（成员 C）
+└── tests/
+    ├── fakes.py              测试替身
+    ├── conftest.py           公共夹具
+    ├── unit/                 模块单元测试
+    └── integration/          集成测试与接口冻结测试
+```
+
+## 3 文档索引
+
+| 文档 | 内容 |
+| --- | --- |
+| `docx/01-选题与初步设计.md` | 选题登记、设计目标、实现方案、路线选择、进度与分工 |
+| `docx/02-系统评价方案.md` | 评价目标、参考工作、指标体系、评价方法、计分规则 |
+| `docx/03-模块分工与边界.md` | 切分原则、模块职责、文件归属、协作规约 |
+| `docx/04-接口规范.md` | 冻结接口：数据结构、异常、端口、执行语义、应用接口 |
+| `docx/05-测试规范.md` | 测试分层、测试替身、覆盖矩阵、运行方式、质量门禁 |
+
+## 4 模块与负责人
+
+| 平面 | 包路径 | 负责人 | 主要内容 |
+| --- | --- | --- | --- |
+| 执行平面 | `src/agentos/exec/` | 成员 A | 模型接入、执行管理、任务调度、内核装配 |
+| 状态平面 | `src/agentos/state/` | 成员 B | 状态存储、三层记忆、消息总线与共享状态 |
+| 管控平面 | `src/agentos/control/`、`apps/`、`eval/` | 成员 C | 工具运行时、权限控制、简报应用、评测指标 |
+| 契约层 | `src/agentos/core/` | 冻结 | 数据模型、异常、端口、配置、时钟 |
+
+依赖方向为 `core ← state ← control ← exec ← apps`，跨模块调用只允许经过 `core/ports.py` 中的 Protocol。
+
+## 5 环境与安装
+
+要求 Python 3.11 或 3.12。项目根目录下执行：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,server,plots]"
+```
+
+附加依赖说明：
+
+1. `server` 提供只读状态面板所需的 FastAPI 与测试客户端。
+2. `plots` 提供评测绘图所需的 matplotlib。
+3. `dev` 提供 pytest、ruff、mypy 与 YAML 类型存根。
+
+## 6 常用命令
+
+```powershell
+# 全量测试
+.\.venv\Scripts\python.exe -m pytest -q
+
+# 按模块执行
+.\.venv\Scripts\python.exe -m pytest tests/unit/exec -q
+.\.venv\Scripts\python.exe -m pytest tests/unit/state -q
+.\.venv\Scripts\python.exe -m pytest tests/unit/control -q
+
+# 代码检查
+.\.venv\Scripts\ruff.exe check src tests
+.\.venv\Scripts\ruff.exe format --check src tests
+.\.venv\Scripts\mypy.exe
+
+# 一键门禁
+powershell -ExecutionPolicy Bypass -File scripts/check.ps1
+```
+
+运行演示应用需要模型服务凭据：
+
+```powershell
+$env:OPENAI_API_KEY = "<key>"
+$env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
+.\.venv\Scripts\agentos-digest.exe --date 2026-11-08 --topic 网络安全
+```
+
+## 7 接口冻结
+
+1. 接口规范版本为 v1.0，对应 `src/agentos/core/ports.py`。
+2. `src/agentos/core/` 为冻结层，三个模块均不得修改。
+3. 契约测试 `tests/integration/test_interface_contract.py` 校验实现类的端口方法与参数名，签名不符即失败。
+4. 变更接口需按 `docx/04-接口规范.md` 第 8 节流程升版本，并同步修改实现、文档与契约测试。
+
+## 8 分支与提交
+
+1. 主干 `main` 保持可安装、可运行。
+2. 成员固定分支：`feat/exec`、`feat/state`、`feat/control`。
+3. 提交信息格式：`type(scope): subject`，`type` 取 `feat`、`fix`、`test`、`docs`、`refactor`、`chore`。
+4. 合并请求需通过 `scripts/check.ps1` 且至少一名其他成员评审。
+5. 仓库暂未配置远程地址。
