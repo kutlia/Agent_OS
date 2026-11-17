@@ -1,5 +1,7 @@
 # AgentOS 内核
 
+[![ci](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml)
+
 课程《计算机操作系统实现》期末大作业。以多智能体论文简报为验证场景的轻量 AgentOS 内核。
 
 ## 1 项目状态
@@ -115,4 +117,17 @@ $env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
 2. 成员固定分支：`feat/exec`、`feat/state`、`feat/control`。
 3. 提交信息格式：`type(scope): subject`，`type` 取 `feat`、`fix`、`test`、`docs`、`refactor`、`chore`。
 4. 合并请求需通过 `scripts/check.ps1` 且至少一名其他成员评审。
-5. 仓库暂未配置远程地址。
+5. 远程仓库为 `https://github.com/kutlia/Agent_OS.git`，分支保护配置见 `docx/03-模块分工与边界.md` 第 5.5 节。
+
+## 9 持续集成
+
+`.github/workflows/ci.yml` 定义两个作业：
+
+| 作业 | 内容 | 当前状态 |
+| --- | --- | --- |
+| `质量门禁` | ruff 风格检查、格式检查、mypy、契约测试 | 全绿，作为必需检查 |
+| `全量测试` | Python 3.11 与 3.12 上的全量用例，上传覆盖率产物 | 预期红灯，暂不阻塞 |
+
+`全量测试` 的 `continue-on-error` 在模块实现完成后移除，并加入必需检查。
+
+仓库为私有仓库，徽章仅对有访问权限的成员可见。
