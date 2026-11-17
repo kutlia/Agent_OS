@@ -72,6 +72,8 @@ python -m venv .venv
 2. `plots` 提供评测绘图所需的 matplotlib。
 3. `dev` 提供 pytest、ruff、mypy 与 YAML 类型存根。
 
+全部依赖为纯 Python 包，无编译扩展与版本冲突，因此不提供容器化运行环境。
+
 ## 6 常用命令
 
 ```powershell
