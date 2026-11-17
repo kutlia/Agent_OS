@@ -116,8 +116,8 @@ $env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
 1. 主干 `main` 保持可安装、可运行。
 2. 成员固定分支：`feat/exec`、`feat/state`、`feat/control`。
 3. 提交信息格式：`type(scope): subject`，`type` 取 `feat`、`fix`、`test`、`docs`、`refactor`、`chore`。
-4. 合并请求需通过 `scripts/check.ps1` 且至少一名其他成员评审。
-5. 远程仓库为 `https://github.com/kutlia/Agent_OS.git`，分支保护配置见 `docx/03-模块分工与边界.md` 第 5.5 节。
+4. 管理员可直接向 `main` 提交；组员必须从 `feat/<scope>` 分支发起合并请求，由管理员审批后合并。
+5. 合并请求需通过 `质量门禁` 检查。远程仓库为 `https://github.com/kutlia/Agent_OS.git`，保护规则见 `docx/03-模块分工与边界.md` 第 5.5 节。
 
 ## 9 持续集成
 
