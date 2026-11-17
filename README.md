@@ -1,6 +1,6 @@
 # AgentOS 内核
 
-[![ci](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml)
+持续集成状态：[ci 工作流](https://github.com/kutlia/Agent_OS/actions/workflows/ci.yml)
 
 课程《计算机操作系统实现》期末大作业。以多智能体论文简报为验证场景的轻量 AgentOS 内核。
 
@@ -130,4 +130,4 @@ $env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
 
 `全量测试` 的 `continue-on-error` 在模块实现完成后移除，并加入必需检查。
 
-仓库为私有仓库，徽章仅对有访问权限的成员可见。
+仓库为私有仓库，公开图片徽章无法匿名加载，因此状态以工作流链接给出。仓库转为公开后可改用徽章图片。
