@@ -30,9 +30,7 @@ from agentos.state.store import SQLiteStateStore
 
 
 class _AllowAllPermission:
-    def evaluate(
-        self, *, agent: str, tool: str, arguments: Mapping[str, Any]
-    ) -> PermissionVerdict:
+    def evaluate(self, *, agent: str, tool: str, arguments: Mapping[str, Any]) -> PermissionVerdict:
         return PermissionVerdict(decision=PermissionDecision.ALLOW, reason="开发模式默认允许")
 
 

@@ -100,8 +100,10 @@ class Runtime:
         params: Mapping[str, Any] | None = None,
         run_id: str | None = None,
     ) -> RunOutcome:
-        record = self._store.get_run(run_id) if run_id else self._store.create_run(
-            agent=agent, goal=goal, params=params
+        record = (
+            self._store.get_run(run_id)
+            if run_id
+            else self._store.create_run(agent=agent, goal=goal, params=params)
         )
         if record.status in TERMINAL_STATUSES:
             raise InvalidTransitionError(f"终态 run 不能重新启动: {record.run_id}")
@@ -135,9 +137,7 @@ class Runtime:
             outcomes.append(
                 (
                     first,
-                    self._executor.execute(
-                        agent=record.agent, run_id=run_id, call=first, preapproved=True
-                    ),
+                    self._executor.execute(agent=record.agent, run_id=run_id, call=first, preapproved=True),
                 )
             )
         else:
@@ -231,9 +231,7 @@ class Runtime:
             outcomes.append((call, outcome))
         return None
 
-    def _record_step(
-        self, record: RunRecord, outcomes: list[tuple[ToolCall, ToolOutcome]]
-    ) -> RunRecord:
+    def _record_step(self, record: RunRecord, outcomes: list[tuple[ToolCall, ToolOutcome]]) -> RunRecord:
         step_no = record.step_count + 1
         state_hash = self._state_hash(record.run_id, step_no)
         calls = [call for call, _ in outcomes]
@@ -253,9 +251,7 @@ class Runtime:
             )
         )
         record = self._save_record(record, step_count=step_no)
-        self._store.save_checkpoint(
-            Checkpoint(run_id=record.run_id, step_no=step_no, state_hash=state_hash)
-        )
+        self._store.save_checkpoint(Checkpoint(run_id=record.run_id, step_no=step_no, state_hash=state_hash))
         return record
 
     def _messages(self, record: RunRecord) -> list[ChatMessage]:
