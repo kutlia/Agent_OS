@@ -6,13 +6,25 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from agentos.core.clock import ClockPort
 from agentos.core.config import SchedulerConfig
-from agentos.core.models import RunOutcome, Trigger
+from agentos.core.models import TERMINAL_STATUSES, Event, RunOutcome, Trigger, TriggerKind, new_id
 from agentos.core.ports import RuntimePort, StateStorePort
+
+
+@dataclass
+class _QueueItem:
+    run_id: str
+    agent: str
+    goal: str
+    params: Mapping[str, Any]
+    priority: int
+    sequence: int
+    wait_ticks: int = 0
 
 
 class Scheduler:
@@ -50,6 +62,11 @@ class Scheduler:
         self._store = store
         self._clock = clock
         self._config = config or SchedulerConfig()
+        self._queue: list[_QueueItem] = []
+        self._triggers: dict[str, Trigger] = {}
+        self._last_fired_at: dict[str, datetime] = {}
+        self._fired_dependencies: set[str] = set()
+        self._sequence = 0
 
     def submit(
         self,
@@ -59,16 +76,94 @@ class Scheduler:
         params: Mapping[str, Any] | None = None,
         priority: int = 0,
     ) -> str:
-        raise NotImplementedError("Scheduler.submit")
+        if not 0 <= priority <= 2:
+            raise ValueError("priority 必须在 0 到 2 之间")
+        record = self._store.create_run(agent=agent, goal=goal, params=params)
+        self._queue.append(
+            _QueueItem(
+                run_id=record.run_id,
+                agent=agent,
+                goal=goal,
+                params=dict(params or {}),
+                priority=priority,
+                sequence=self._sequence,
+            )
+        )
+        self._sequence += 1
+        return record.run_id
 
     def register_trigger(self, trigger: Trigger) -> None:
-        raise NotImplementedError("Scheduler.register_trigger")
+        if trigger.trigger_id in self._triggers:
+            raise ValueError(f"触发器已存在: {trigger.trigger_id}")
+        self._triggers[trigger.trigger_id] = trigger
 
     def fire_event(self, *, event_name: str) -> list[str]:
-        raise NotImplementedError("Scheduler.fire_event")
+        run_ids: list[str] = []
+        for trigger in self._triggers.values():
+            if not trigger.enabled or trigger.kind is not TriggerKind.EVENT:
+                continue
+            if trigger.event_name != event_name:
+                continue
+            run_id = self.submit(agent=trigger.agent, goal=trigger.goal, params=trigger.params)
+            self._store.append_event(
+                Event(
+                    event_id=new_id("evt"),
+                    kind="trigger",
+                    run_id=run_id,
+                    payload={"trigger_id": trigger.trigger_id, "event_name": event_name},
+                )
+            )
+            run_ids.append(run_id)
+        return run_ids
 
     def tick(self, *, now: datetime | None = None) -> list[RunOutcome]:
-        raise NotImplementedError("Scheduler.tick")
+        current = now or self._clock.now()
+        self._fire_timers(current)
+        self._fire_dependencies()
+
+        outcomes: list[RunOutcome] = []
+        for _ in range(min(self._config.max_concurrent_runs, len(self._queue))):
+            item = min(
+                self._queue,
+                key=lambda queued: (-self._effective_priority(queued), queued.sequence),
+            )
+            self._queue.remove(item)
+            outcomes.append(
+                self._runtime.start(
+                    agent=item.agent,
+                    goal=item.goal,
+                    params=item.params,
+                    run_id=item.run_id,
+                )
+            )
+        for item in self._queue:
+            item.wait_ticks += 1
+        return outcomes
 
     def pending_count(self) -> int:
-        raise NotImplementedError("Scheduler.pending_count")
+        return len(self._queue)
+
+    def _fire_timers(self, now: datetime) -> None:
+        for trigger in self._triggers.values():
+            if not trigger.enabled or trigger.kind is not TriggerKind.TIMER:
+                continue
+            last_fired = self._last_fired_at.get(trigger.trigger_id)
+            if last_fired is not None and (now - last_fired).total_seconds() < (trigger.interval_s or 0):
+                continue
+            self.submit(agent=trigger.agent, goal=trigger.goal, params=trigger.params)
+            self._last_fired_at[trigger.trigger_id] = now
+
+    def _fire_dependencies(self) -> None:
+        for trigger in self._triggers.values():
+            if not trigger.enabled or trigger.kind is not TriggerKind.DEPENDENCY:
+                continue
+            if trigger.trigger_id in self._fired_dependencies:
+                continue
+            upstream = self._store.get_run(trigger.depends_on or "")
+            if upstream.status not in TERMINAL_STATUSES:
+                continue
+            self.submit(agent=trigger.agent, goal=trigger.goal, params=trigger.params)
+            self._fired_dependencies.add(trigger.trigger_id)
+
+    def _effective_priority(self, item: _QueueItem) -> int:
+        return min(item.priority + item.wait_ticks // self._config.starvation_ticks, 2)
