@@ -5,12 +5,29 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from agentos.core.clock import ClockPort
 from agentos.core.config import RuntimeConfig
-from agentos.core.models import RunOutcome
+from agentos.core.errors import ConfirmationError, InvalidTransitionError, LLMError
+from agentos.core.models import (
+    TERMINAL_STATUSES,
+    ChatMessage,
+    Checkpoint,
+    Event,
+    RunOutcome,
+    RunRecord,
+    RunStatus,
+    StepRecord,
+    TerminationReason,
+    ToolCall,
+    ToolOutcome,
+    new_id,
+)
 from agentos.core.ports import (
     LLMPort,
     MemoryPort,
@@ -83,13 +100,252 @@ class Runtime:
         params: Mapping[str, Any] | None = None,
         run_id: str | None = None,
     ) -> RunOutcome:
-        raise NotImplementedError("Runtime.start")
+        record = self._store.get_run(run_id) if run_id else self._store.create_run(
+            agent=agent, goal=goal, params=params
+        )
+        if record.status in TERMINAL_STATUSES:
+            raise InvalidTransitionError(f"终态 run 不能重新启动: {record.run_id}")
+        record = self._save_record(record, status=RunStatus.RUNNING)
+        self._store.append_event(
+            Event(event_id=new_id("evt"), kind="run", run_id=record.run_id, payload={"action": "start"})
+        )
+        return self._drive(record, started_at=self._clock.monotonic())
 
     def resume(self, *, run_id: str) -> RunOutcome:
-        raise NotImplementedError("Runtime.resume")
+        record = self._store.get_run(run_id)
+        if record.status in TERMINAL_STATUSES or record.status is RunStatus.WAITING_CONFIRM:
+            return self._outcome(record)
+        record = self._save_record(record, status=RunStatus.RUNNING)
+        return self._drive(record, started_at=self._clock.monotonic())
 
     def confirm(self, *, run_id: str, approved: bool) -> RunOutcome:
-        raise NotImplementedError("Runtime.confirm")
+        record = self._store.get_run(run_id)
+        if record.status is not RunStatus.WAITING_CONFIRM:
+            raise ConfirmationError(f"run 不在等待确认状态: {run_id}")
+        checkpoint = self._store.latest_checkpoint(run_id)
+        pending = list(checkpoint.payload.get("pending_calls", ())) if checkpoint else []
+        if not pending:
+            raise ConfirmationError(f"run 缺少待确认调用: {run_id}")
+
+        calls = [self._load_call(item) for item in pending]
+        record = self._save_record(record, status=RunStatus.RUNNING)
+        outcomes: list[tuple[ToolCall, ToolOutcome]] = []
+        first = calls[0]
+        if approved:
+            outcomes.append(
+                (
+                    first,
+                    self._executor.execute(
+                        agent=record.agent, run_id=run_id, call=first, preapproved=True
+                    ),
+                )
+            )
+        else:
+            from agentos.core.models import PermissionDecision, ToolResult
+
+            outcomes.append(
+                (
+                    first,
+                    ToolOutcome(
+                        decision=PermissionDecision.DENY,
+                        executed=False,
+                        result=ToolResult(ok=False, error="confirmation_denied"),
+                    ),
+                )
+            )
+
+        suspended = self._execute_calls(record, calls[1:], outcomes)
+        if suspended is not None:
+            return suspended
+        record = self._record_step(record, outcomes)
+        return self._drive(record, started_at=self._clock.monotonic())
 
     def cancel(self, *, run_id: str) -> RunOutcome:
-        raise NotImplementedError("Runtime.cancel")
+        record = self._store.get_run(run_id)
+        if record.status in TERMINAL_STATUSES:
+            raise InvalidTransitionError(f"终态 run 不能取消: {run_id}")
+        record = self._save_record(
+            record,
+            status=RunStatus.CANCELLED,
+            termination=TerminationReason.CANCELLED,
+        )
+        return self._outcome(record)
+
+    def _drive(self, record: RunRecord, *, started_at: float) -> RunOutcome:
+        try:
+            while True:
+                response = self._llm.complete(
+                    messages=self._messages(record),
+                    tools=self._registry.schemas(),
+                    temperature=self._config.temperature,
+                    max_tokens=self._config.max_tokens,
+                )
+                if response.final is not None:
+                    record = self._save_record(
+                        record,
+                        status=RunStatus.SUCCEEDED,
+                        termination=TerminationReason.GOAL_DONE,
+                        result=response.final,
+                    )
+                    return self._outcome(record)
+                if not response.tool_calls:
+                    raise LLMError("模型未返回工具调用或最终结果")
+
+                outcomes: list[tuple[ToolCall, ToolOutcome]] = []
+                suspended = self._execute_calls(record, list(response.tool_calls), outcomes)
+                if suspended is not None:
+                    return suspended
+                record = self._record_step(record, outcomes)
+
+                reason = self._limit_reason(record, started_at, outcomes)
+                if reason is not None:
+                    record = self._save_record(
+                        record,
+                        status=RunStatus.FAILED,
+                        termination=reason,
+                        error=reason.value,
+                    )
+                    return self._outcome(record)
+        except Exception as exc:
+            record = self._save_record(
+                record,
+                status=RunStatus.FAILED,
+                termination=TerminationReason.ERROR,
+                error=str(exc),
+            )
+            return self._outcome(record)
+
+    def _execute_calls(
+        self,
+        record: RunRecord,
+        calls: list[ToolCall],
+        outcomes: list[tuple[ToolCall, ToolOutcome]],
+    ) -> RunOutcome | None:
+        for index, call in enumerate(calls):
+            outcome = self._executor.execute(agent=record.agent, run_id=record.run_id, call=call)
+            if outcome.needs_confirmation:
+                pending = [call, *calls[index + 1 :]]
+                record = self._save_record(record, status=RunStatus.WAITING_CONFIRM)
+                self._save_checkpoint(record, pending_calls=pending)
+                return self._outcome(record)
+            outcomes.append((call, outcome))
+        return None
+
+    def _record_step(
+        self, record: RunRecord, outcomes: list[tuple[ToolCall, ToolOutcome]]
+    ) -> RunRecord:
+        step_no = record.step_count + 1
+        state_hash = self._state_hash(record.run_id, step_no)
+        calls = [call for call, _ in outcomes]
+        self._store.append_step(
+            StepRecord(
+                run_id=record.run_id,
+                step_no=step_no,
+                action=",".join(call.tool for call in calls),
+                arguments=(
+                    dict(calls[0].arguments)
+                    if len(calls) == 1
+                    else {call.call_id: dict(call.arguments) for call in calls}
+                ),
+                observation="\n".join(self._observation(outcome) for _, outcome in outcomes),
+                ok=all(outcome.result.ok for _, outcome in outcomes),
+                state_hash=state_hash,
+            )
+        )
+        record = self._save_record(record, step_count=step_no)
+        self._store.save_checkpoint(
+            Checkpoint(run_id=record.run_id, step_no=step_no, state_hash=state_hash)
+        )
+        return record
+
+    def _messages(self, record: RunRecord) -> list[ChatMessage]:
+        messages = [
+            ChatMessage(role="system", content="你是 AgentOS 管理的智能体。请使用工具完成目标。"),
+            ChatMessage(role="user", content=f"目标：{record.goal}"),
+        ]
+        for step in self._store.list_steps(record.run_id):
+            messages.append(
+                ChatMessage(
+                    role="assistant",
+                    content=f"动作：{step.action} 参数：{json.dumps(step.arguments, ensure_ascii=False)}",
+                )
+            )
+            messages.append(ChatMessage(role="tool", content=f"观察：{step.observation}"))
+        memories = self._memory.recall(owner=record.agent)
+        if memories:
+            messages.append(
+                ChatMessage(
+                    role="system",
+                    content="相关记忆：\n" + "\n".join(f"{item.key}: {item.value}" for item in memories),
+                )
+            )
+        return messages
+
+    def _limit_reason(
+        self,
+        record: RunRecord,
+        started_at: float,
+        outcomes: list[tuple[ToolCall, ToolOutcome]],
+    ) -> TerminationReason | None:
+        if self._clock.monotonic() - started_at > self._config.timeout_s:
+            return TerminationReason.TIMEOUT
+        if record.step_count >= self._config.max_steps:
+            return TerminationReason.MAX_STEPS
+        if len(outcomes) == 1:
+            steps = self._store.list_steps(record.run_id)
+            recent = steps[-self._config.max_repeat_actions :]
+            if len(recent) == self._config.max_repeat_actions:
+                signature = (recent[-1].action, dict(recent[-1].arguments))
+                if all((step.action, dict(step.arguments)) == signature for step in recent):
+                    return TerminationReason.REPEATED_ACTION
+        return None
+
+    def _save_checkpoint(self, record: RunRecord, *, pending_calls: list[ToolCall]) -> None:
+        self._store.save_checkpoint(
+            Checkpoint(
+                run_id=record.run_id,
+                step_no=record.step_count,
+                state_hash=self._state_hash(record.run_id, record.step_count),
+                payload={"pending_calls": [self._dump_call(call) for call in pending_calls]},
+            )
+        )
+
+    def _save_record(self, record: RunRecord, **changes: Any) -> RunRecord:
+        updated = replace(record, updated_at=self._clock.now(), **changes)
+        self._store.save_run(updated)
+        return updated
+
+    @staticmethod
+    def _outcome(record: RunRecord) -> RunOutcome:
+        return RunOutcome(
+            run_id=record.run_id,
+            status=record.status,
+            termination=record.termination,
+            result=record.result,
+            steps=record.step_count,
+            error=record.error,
+        )
+
+    @staticmethod
+    def _observation(outcome: ToolOutcome) -> str:
+        if outcome.result.error:
+            return outcome.result.error
+        if isinstance(outcome.result.payload, str):
+            return outcome.result.payload
+        return json.dumps(outcome.result.payload, ensure_ascii=False)
+
+    @staticmethod
+    def _state_hash(run_id: str, step_no: int) -> str:
+        return hashlib.sha256(f"{run_id}:{step_no}".encode()).hexdigest()[:16]
+
+    @staticmethod
+    def _dump_call(call: ToolCall) -> dict[str, Any]:
+        return {"call_id": call.call_id, "tool": call.tool, "arguments": dict(call.arguments)}
+
+    @staticmethod
+    def _load_call(raw: Mapping[str, Any]) -> ToolCall:
+        return ToolCall(
+            call_id=str(raw["call_id"]),
+            tool=str(raw["tool"]),
+            arguments=dict(raw.get("arguments", {})),
+        )
