@@ -2,21 +2,60 @@
 
 from __future__ import annotations
 
+import argparse
+import json
+import os
+import sys
 from collections.abc import Sequence
+from contextlib import closing
+from dataclasses import asdict
+from datetime import date
+
+from agentos.apps.digest.pipeline import DigestPipeline
+from agentos.core.config import load_config
+from agentos.core.errors import AgentOSError
+from agentos.core.models import RunStatus
+from agentos.exec.kernel import AgentOS
+from agentos.exec.llm import OpenAICompatibleClient
+
+
+def _parse_date(value: str) -> str:
+    message = "日期必须使用 YYYY-MM-DD 格式，且为有效日期"
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(message) from exc
+    if parsed.isoformat() != value:
+        raise argparse.ArgumentTypeError(message)
+    return value
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """解析命令行并执行一次简报生成。
+    """解析命令行并执行一次简报生成。"""
+    parser = argparse.ArgumentParser(prog="agentos-digest", description="生成论文简报")
+    parser.add_argument("--date", required=True, type=_parse_date, metavar="YYYY-MM-DD")
+    parser.add_argument("--topic", default="")
+    parser.add_argument("--config", default="configs/kernel.yaml")
+    parser.add_argument("--output", default="data/digest")
+    parser.add_argument("--corpus", default="configs/demo/papers.json")
+    parser.add_argument("--model", default=os.environ.get("AGENTOS_MODEL") or "deepseek-chat")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return 0 if exc.code == 0 else 2
 
-    实现要求：
+    try:
+        config = load_config(args.config)
+        llm = OpenAICompatibleClient(model=args.model)
+        with closing(AgentOS(llm=llm, config=config)) as kernel:
+            pipeline = DigestPipeline(kernel, bus=kernel.bus, output_dir=args.output, corpus_path=args.corpus)
+            result = pipeline.run(date=args.date, topic=args.topic)
+    except AgentOSError as exc:
+        print(f"{exc.code}: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"execution_error: {exc}", file=sys.stderr)
+        return 1
 
-    1. 参数固定为：--date（必需，YYYY-MM-DD）、--topic（默认空字符串）、
-       --config（默认 configs/kernel.yaml）、--output（默认 data/digest）、
-       --corpus（默认 configs/demo/papers.json）、--model（默认取环境变量
-       AGENTOS_MODEL，未设置时为 deepseek-chat）。
-    2. 构建 OpenAICompatibleClient 与 AgentOS，调用 DigestPipeline.run。
-    3. 成功时向 stdout 输出单行 JSON，字段为 run_ids、output_path、paper_count、status，
-       返回 0。
-    4. 参数非法返回 2；执行期异常向 stderr 输出错误码与消息，返回 1。
-    """
-    raise NotImplementedError("cli.main")
+    print(json.dumps(asdict(result), ensure_ascii=False))
+    return 0 if result.status == RunStatus.SUCCEEDED else 1

@@ -63,7 +63,7 @@ def test_percentile_rejects_out_of_range(p: float) -> None:
 
 
 def test_coefficient_of_variation_basic() -> None:
-    assert coefficient_of_variation([2.0, 4.0]) == pytest.approx(0.3333, rel=1e-4)
+    assert coefficient_of_variation([2.0, 4.0]) == pytest.approx(1 / 3)
 
 
 def test_coefficient_of_variation_degenerate_inputs() -> None:
