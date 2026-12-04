@@ -12,7 +12,8 @@ from typing import Any
 
 from agentos.core.clock import ClockPort, SystemClock
 from agentos.core.config import KernelConfig, load_config
-from agentos.core.models import RunOutcome
+from agentos.core.errors import SchedulerError
+from agentos.core.models import PermissionDecision, PermissionVerdict, RunOutcome
 from agentos.core.ports import (
     LLMPort,
     MemoryPort,
@@ -23,6 +24,14 @@ from agentos.core.ports import (
     StateStorePort,
     ToolRegistryPort,
 )
+from agentos.state.bus import SharedMessageBus
+from agentos.state.memory import LayeredMemory
+from agentos.state.store import SQLiteStateStore
+
+
+class _AllowAllPermission:
+    def evaluate(self, *, agent: str, tool: str, arguments: Mapping[str, Any]) -> PermissionVerdict:
+        return PermissionVerdict(decision=PermissionDecision.ALLOW, reason="开发模式默认允许")
 
 
 class AgentOS:
@@ -64,18 +73,65 @@ class AgentOS:
         self._permission = permission
         self._runtime: RuntimePort | None = None
         self._scheduler: SchedulerPort | None = None
+        self._closed = False
+
+        try:
+            from agentos.control.permission import PolicyPermissionEngine, load_policy
+            from agentos.control.tools import ToolExecutor, ToolRegistry
+            from agentos.exec.runtime import Runtime
+            from agentos.exec.scheduler import Scheduler
+
+            self._store = self._store or SQLiteStateStore(self._config.db_path)
+            self._memory = self._memory or LayeredMemory(self._config.db_path)
+            self._bus = self._bus or SharedMessageBus(self._config.db_path)
+            self._registry = self._registry or ToolRegistry()
+            if self._permission is None:
+                self._permission = (
+                    PolicyPermissionEngine(load_policy(self._config.policy_path))
+                    if self._config.policy_path
+                    else _AllowAllPermission()
+                )
+            executor = ToolExecutor(
+                registry=self._registry,
+                permission=self._permission,
+                store=self._store,
+                max_workers=self._config.scheduler.max_tool_concurrency,
+            )
+            self._runtime = Runtime(
+                store=self._store,
+                memory=self._memory,
+                llm=self._llm,
+                registry=self._registry,
+                executor=executor,
+                clock=self._clock,
+                config=self._config.runtime,
+            )
+            self._scheduler = Scheduler(
+                runtime=self._runtime,
+                store=self._store,
+                clock=self._clock,
+                config=self._config.scheduler,
+            )
+        except Exception as exc:
+            raise SchedulerError(f"AgentOS 装配失败：{exc}", detail={"error": str(exc)}) from exc
 
     @property
     def registry(self) -> ToolRegistryPort:
-        raise NotImplementedError("AgentOS.registry")
+        if self._registry is None:
+            raise SchedulerError("工具注册表未装配")
+        return self._registry
 
     @property
     def store(self) -> StateStorePort:
-        raise NotImplementedError("AgentOS.store")
+        if self._store is None:
+            raise SchedulerError("状态存储未装配")
+        return self._store
 
     @property
     def bus(self) -> MessageBusPort:
-        raise NotImplementedError("AgentOS.bus")
+        if self._bus is None:
+            raise SchedulerError("消息总线未装配")
+        return self._bus
 
     def run(
         self,
@@ -84,7 +140,7 @@ class AgentOS:
         goal: str,
         params: Mapping[str, Any] | None = None,
     ) -> RunOutcome:
-        raise NotImplementedError("AgentOS.run")
+        return self._require_runtime().start(agent=agent, goal=goal, params=params)
 
     def submit(
         self,
@@ -94,16 +150,37 @@ class AgentOS:
         params: Mapping[str, Any] | None = None,
         priority: int = 0,
     ) -> str:
-        raise NotImplementedError("AgentOS.submit")
+        return self._require_scheduler().submit(
+            agent=agent,
+            goal=goal,
+            params=params,
+            priority=priority,
+        )
 
     def resume(self, *, run_id: str) -> RunOutcome:
-        raise NotImplementedError("AgentOS.resume")
+        return self._require_runtime().resume(run_id=run_id)
 
     def confirm(self, *, run_id: str, approved: bool) -> RunOutcome:
-        raise NotImplementedError("AgentOS.confirm")
+        return self._require_runtime().confirm(run_id=run_id, approved=approved)
 
     def tick(self, *, now: datetime | None = None) -> list[RunOutcome]:
-        raise NotImplementedError("AgentOS.tick")
+        return self._require_scheduler().tick(now=now)
 
     def close(self) -> None:
-        raise NotImplementedError("AgentOS.close")
+        if self._closed:
+            return
+        self.store.close()
+        close_bus = getattr(self.bus, "close", None)
+        if callable(close_bus):
+            close_bus()
+        self._closed = True
+
+    def _require_runtime(self) -> RuntimePort:
+        if self._runtime is None:
+            raise SchedulerError("Runtime 未装配")
+        return self._runtime
+
+    def _require_scheduler(self) -> SchedulerPort:
+        if self._scheduler is None:
+            raise SchedulerError("Scheduler 未装配")
+        return self._scheduler

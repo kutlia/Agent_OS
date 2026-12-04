@@ -5,10 +5,13 @@
 
 from __future__ import annotations
 
+import json
+import os
 from collections.abc import Sequence
 from typing import Any
 
-from agentos.core.models import ChatMessage, LLMResponse, ToolSchema
+from agentos.core.errors import LLMError
+from agentos.core.models import ChatMessage, LLMResponse, TokenUsage, ToolCall, ToolSchema, new_id
 
 
 class OpenAICompatibleClient:
@@ -43,7 +46,21 @@ class OpenAICompatibleClient:
         self._api_key = api_key
         self._base_url = base_url
         self._timeout_s = timeout_s
-        self._client = client
+        if client is not None:
+            self._client = client
+            return
+
+        resolved_key = api_key or os.getenv("OPENAI_API_KEY")
+        if not resolved_key:
+            raise LLMError("缺少 OPENAI_API_KEY")
+
+        from openai import OpenAI
+
+        resolved_url = base_url or os.getenv("OPENAI_BASE_URL")
+        kwargs: dict[str, Any] = {"api_key": resolved_key, "timeout": timeout_s}
+        if resolved_url:
+            kwargs["base_url"] = resolved_url
+        self._client = OpenAI(**kwargs)
 
     def complete(
         self,
@@ -53,4 +70,57 @@ class OpenAICompatibleClient:
         temperature: float = 0.2,
         max_tokens: int | None = None,
     ) -> LLMResponse:
-        raise NotImplementedError("OpenAICompatibleClient.complete")
+        request: dict[str, Any] = {
+            "model": self._model,
+            "messages": [{"role": message.role, "content": message.content} for message in messages],
+            "temperature": temperature,
+        }
+        if max_tokens is not None:
+            request["max_tokens"] = max_tokens
+        if tools:
+            request["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": schema.name,
+                        "description": schema.description,
+                        "parameters": schema.parameters,
+                    },
+                }
+                for schema in tools
+            ]
+
+        try:
+            response = self._client.chat.completions.create(**request)
+            message = response.choices[0].message
+            tool_calls = tuple(self._parse_tool_call(call) for call in (message.tool_calls or ()))
+            final = message.content or None
+            if not tool_calls and final is None:
+                raise LLMError("模型返回空响应")
+
+            usage = response.usage
+            return LLMResponse(
+                tool_calls=tool_calls,
+                final=final,
+                usage=TokenUsage(
+                    prompt_tokens=getattr(usage, "prompt_tokens", 0) if usage else 0,
+                    completion_tokens=getattr(usage, "completion_tokens", 0) if usage else 0,
+                ),
+            )
+        except LLMError:
+            raise
+        except Exception as exc:
+            raise LLMError(f"模型调用失败：{exc}", detail={"error": str(exc)}) from exc
+
+    @staticmethod
+    def _parse_tool_call(raw: Any) -> ToolCall:
+        name = getattr(raw.function, "name", None)
+        if not name:
+            raise LLMError("模型工具调用缺少 function.name")
+        try:
+            arguments = json.loads(raw.function.arguments)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise LLMError("模型工具参数不是合法 JSON", detail={"error": str(exc)}) from exc
+        if not isinstance(arguments, dict):
+            raise LLMError("模型工具参数必须是 JSON 对象")
+        return ToolCall(call_id=raw.id or new_id("call"), tool=name, arguments=arguments)
