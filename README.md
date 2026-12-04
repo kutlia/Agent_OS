@@ -1,4 +1,4 @@
-# AgentOS 内核
+﻿# AgentOS 内核
 
 课程《计算机操作系统实现》期末大作业。以多智能体论文简报为验证场景的轻量 AgentOS 内核。
 
@@ -6,7 +6,7 @@
 
 项目已实现完成：契约层冻结，三个模块全部实现，论文简报应用与评测器可运行。
 
-285 条测试全部通过，语句覆盖率 93%。`ruff check`、`ruff format --check`、`mypy --strict` 无问题，CI 三个必需检查在 Python 3.11 与 3.12 上全绿。简报质量经 DeepEval 的 G-Eval 方法测评，两轮均分为 4.73 与 4.87（五分制），结果见 `eval-results/` 与 `docx/07-测评报告.md`。
+286 条测试全部通过，语句覆盖率 93%。`ruff check`、`ruff format --check`、`mypy --strict` 无问题，CI 三个必需检查在 Python 3.11 与 3.12 上全绿。简报质量经 DeepEval 的 G-Eval 方法测评，两轮均分为 4.73 与 4.87（五分制）；系统综合测评 99.87 分，结果见 `eval-results/` 与 `docx/07-测评报告.md`。
 
 ## 2 目录结构
 
@@ -27,9 +27,11 @@ agent-os/
 ├── scripts/                  本地脚本
 │   ├── check.ps1             一键质量门禁
 │   ├── evaluate_digest.py    简报质量测评
+│   ├── run_evaluation.py     系统测评（对照、消融、故障注入）
 │   └── summarize_eval.py     测评结果汇总
 ├── eval-results/             测评结果
 │   ├── digest-quality/       两轮测评的简报、评分与汇总
+│   ├── system-evaluation/    对照、消融、内核指标与综合得分
 │   └── functional/           真实接口生成记录与缺陷清单
 ├── src/agentos/
 │   ├── core/                 冻结契约层
@@ -55,7 +57,7 @@ agent-os/
 | `docx/04-接口规范.md` | 冻结接口：数据结构、异常、端口、执行语义、应用接口 |
 | `docx/05-测试规范.md` | 测试分层、测试替身、覆盖矩阵、运行方式、质量门禁 |
 | `docx/06-项目说明.md` | 项目介绍：定位、系统结构、核心概念、服务说明、端到端流程、使用与演示 |
-| `docx/07-测评报告.md` | 质量测评：平台与方法、用例、两轮结果、结论与复现方式 |
+| `docx/07-测评报告.md` | 系统测评：平台与方法、对照与消融、内核指标、简报质量、综合得分 |
 
 ## 4 模块与负责人
 

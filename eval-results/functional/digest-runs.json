@@ -1,4 +1,4 @@
-{
+﻿{
   "schema_version": 1,
   "generated_at": "2026-12-04T11:48:46Z",
   "environment": {
@@ -22,8 +22,8 @@
     {"id": "corpus-topic-mismatch", "symptom": "演示语料未包含主题词导致检索结果为空", "fix": "补充语料摘要中的主题词", "covered_by": "configs/demo/papers.json"}
   ],
   "system_tests": {
-    "total": 285,
-    "passed": 285,
+    "total": 286,
+    "passed": 286,
     "coverage_percent": 93
   }
 }
