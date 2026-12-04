@@ -42,7 +42,7 @@ class AgentOS:
 
     1. 构造函数按注入优先、缺省自建的顺序装配六个部件：
        store、memory、bus、registry、permission、executor，再装配 runtime 与 scheduler。
-       自建时使用 KernelConfig 中的 db_path、policy_path 与 data_dir。
+       自建时使用 KernelConfig 中的 db_path 与 policy_path。
        未提供 policy_path 时使用允许全部的内置策略，仅限开发与测试。
     2. run 为同步入口：直接调用 runtime.start 并返回结果，不经过调度队列。
     3. submit、resume、confirm、tick 原样转发到 scheduler 或 runtime。
