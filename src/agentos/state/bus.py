@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from agentos.core.models import Message, MessageKind, new_id, utc_now
+from agentos.state import _sqlite
 
 _SCHEMA = (
     """
@@ -67,7 +68,7 @@ class SharedMessageBus:
         self._db_path = db_path
         self._lock = threading.RLock()
         self._closed = False
-        self._conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
+        self._conn = _sqlite.connect(db_path)
         self._conn.row_factory = sqlite3.Row
         with self._write() as cursor:
             for statement in _SCHEMA:
