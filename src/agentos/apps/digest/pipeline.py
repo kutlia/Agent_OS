@@ -29,13 +29,13 @@ _STAGES = (
         AGENT_SEARCH,
         None,
         "candidates",
-        "按给定日期和主题调用 search_papers，最终只返回搜索结果的 JSON 数组。",
+        "按给定日期和主题调用 search_papers，只返回搜索结果的 JSON 数组，不要附加解释文字。",
     ),
     (
         AGENT_FILTER,
         "candidates",
         "selected",
-        "从候选论文中筛选主题相关的记录并去重，只返回保留记录的 JSON 数组。",
+        "从候选论文中筛选主题相关的记录并去重，只返回保留记录的 JSON 数组，不要附加解释文字。",
     ),
     (
         AGENT_READ,
@@ -48,6 +48,9 @@ _STAGES = (
         "notes",
         None,
         "根据阅读笔记撰写 Markdown 简报，包含日期、论文清单、摘要、原文链接和生成状态。"
+        "只使用笔记中的信息；不要调用 save_digest 以外的工具；"
+        "不要输出作用域、运行编号、权限判定等内部标识；"
+        "不要编造生成时间、校验结论或笔记中不存在的内容。"
         "用 save_digest 把内容存到给定的 output_path，保存成功后结束。",
     ),
 )
@@ -57,7 +60,13 @@ def _parse_records(result: str) -> list[dict[str, Any]]:
     text = result.strip()
     if text.startswith("```") and text.endswith("```"):
         text = text.partition("\n")[2][:-3]
-    records: object = json.loads(text)
+    try:
+        records: object = json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("["), text.rfind("]")
+        if start < 0 or end <= start:
+            raise ValueError("简报阶段必须返回由论文对象组成的 JSON 数组") from None
+        records = json.loads(text[start : end + 1])
     if not isinstance(records, list) or not all(isinstance(record, dict) for record in records):
         raise ValueError("简报阶段必须返回由论文对象组成的 JSON 数组")
     return records

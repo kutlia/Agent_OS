@@ -117,6 +117,13 @@ def test_malformed_arguments_raise_llm_error() -> None:
         client.complete(messages=[ChatMessage(role="user", content="go")])
 
 
+def test_tool_calls_take_precedence_over_text() -> None:
+    client, _ = build_client(make_response(content="我先检索", tool_calls=(make_tool_call(),)))
+    response = client.complete(messages=[ChatMessage(role="user", content="go")])
+    assert response.final is None
+    assert len(response.tool_calls) == 1
+
+
 def test_empty_response_raises_llm_error() -> None:
     client, _ = build_client(make_response(content=""))
     with pytest.raises(LLMError):

@@ -264,3 +264,13 @@ def test_context_includes_recalled_memory() -> None:
     )
     runtime.start(agent="a", goal="g")
     assert any("只看综述" in m.content for m in llm.calls[0])
+
+
+def test_history_observations_use_user_role() -> None:
+    runtime, _, llm, _ = build(responses=[tool_response(call()), FINAL], outcomes=[allow_outcome()])
+    runtime.start(agent="a", goal="g")
+
+    roles = [message.role for message in llm.calls[1]]
+    assert "tool" not in roles
+    assert roles.count("user") >= 2
+    assert any("观察：" in message.content for message in llm.calls[1])

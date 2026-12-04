@@ -3,7 +3,7 @@
     {
       "paper_id": "P-001",
       "title": "Graph Neural Networks for Intrusion Detection",
-      "abstract": "提出一种基于图神经网络的入侵检测方法，在三个公开数据集上提升召回率。",
+      "abstract": "提出一种基于图神经网络的入侵检测方法，属于网络安全领域的异常检测研究，在三个公开数据集上提升召回率。",
       "date": "2026-11-08",
       "url": "https://example.org/papers/P-001",
       "authors": ["Li", "Wang"]
@@ -11,7 +11,7 @@
     {
       "paper_id": "P-002",
       "title": "Federated Learning under Byzantine Attacks",
-      "abstract": "研究联邦学习在拜占庭攻击下的鲁棒聚合策略。",
+      "abstract": "研究联邦学习在拜占庭攻击下的鲁棒聚合策略，面向网络安全场景。",
       "date": "2026-11-08",
       "url": "https://example.org/papers/P-002",
       "authors": ["Chen", "Zhao"]
@@ -19,7 +19,7 @@
     {
       "paper_id": "P-003",
       "title": "Prompt Injection in Tool-Using Agents",
-      "abstract": "系统评估工具调用型智能体面临的提示注入风险，并提出权限收口方案。",
+      "abstract": "系统评估工具调用型智能体面临的提示注入风险并提出权限收口方案，属于智能体安全与网络安全交叉方向。",
       "date": "2026-11-08",
       "url": "https://example.org/papers/P-003",
       "authors": ["Sun"]

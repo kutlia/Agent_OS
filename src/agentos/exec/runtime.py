@@ -51,6 +51,7 @@ class Runtime:
        a. 组装上下文：系统提示、目标、最近若干步的动作与观察，
           以及 memory.recall(owner=agent) 召回的条目；上下文按 context_token_budget
           裁剪，超出预算时从最旧的步骤开始丢弃，目标与系统提示始终保留；
+          观察以用户消息回填，避免依赖 tool_call_id 关联；
        b. 调用 llm.complete，tools 取 registry.schemas()，温度与最大长度取自配置；
        c. 返回 final 非空时成功终止，termination=GOAL_DONE，result 为 final；
        d. tool_calls 与 final 同时为空时抛出 LLMError；
@@ -291,7 +292,7 @@ class Runtime:
                         role="assistant",
                         content=f"动作：{step.action} 参数：{json.dumps(step.arguments, ensure_ascii=False)}",
                     ),
-                    ChatMessage(role="tool", content=f"观察：{step.observation}"),
+                    ChatMessage(role="user", content=f"观察：{step.observation}"),
                 ]
             )
         selected: list[list[ChatMessage]] = []

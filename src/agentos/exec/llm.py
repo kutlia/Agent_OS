@@ -27,7 +27,8 @@ class OpenAICompatibleClient:
     4. tools 非空时转换为 SDK 的 function calling 结构；为空时不传该字段。
     5. 返回的每个 tool_call 组装为 ToolCall，arguments 用 json.loads 解析；
        解析失败或缺少 function.name 时抛出 LLMError。
-    6. tool_calls 为空且文本内容为空时抛出 LLMError。
+    6. tool_calls 为空且文本内容为空时抛出 LLMError；二者同时存在时以工具调用为准，
+       文本忽略，避免同时构造终止信号与工具调用。
     7. SDK 抛出的任何异常包装为 LLMError，原始信息写入 detail。
     8. TokenUsage 取自 usage 字段，缺失时按 0 处理。
     9. tool_call 的 id 为空时由 new_id("call") 补齐。
@@ -94,7 +95,7 @@ class OpenAICompatibleClient:
             response = self._client.chat.completions.create(**request)
             message = response.choices[0].message
             tool_calls = tuple(self._parse_tool_call(call) for call in (message.tool_calls or ()))
-            final = message.content or None
+            final = None if tool_calls else (message.content or None)
             if not tool_calls and final is None:
                 raise LLMError("模型返回空响应")
 

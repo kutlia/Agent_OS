@@ -139,3 +139,23 @@ def test_duplicate_tool_registration_propagates(tmp_path: Path) -> None:
             output_dir=str(tmp_path / "out"),
             corpus_path=str(write_corpus(tmp_path)),
         )
+
+
+def test_parse_records_accepts_plain_json() -> None:
+    assert pipeline_module._parse_records('[{"paper_id": "P-1"}]') == [{"paper_id": "P-1"}]
+
+
+def test_parse_records_accepts_fenced_json() -> None:
+    raw = '```json\n[{"paper_id": "P-1"}]\n```'
+    assert pipeline_module._parse_records(raw) == [{"paper_id": "P-1"}]
+
+
+def test_parse_records_accepts_surrounded_json() -> None:
+    raw = '没有候选论文，结果如下：\n```json\n[{"paper_id": "P-1"}]\n```\n以上。'
+    assert pipeline_module._parse_records(raw) == [{"paper_id": "P-1"}]
+
+
+@pytest.mark.parametrize("raw", ["没有结果", '[{"paper_id": }]', '{"paper_id": "P-1"}'])
+def test_parse_records_rejects_invalid_payload(raw: str) -> None:
+    with pytest.raises(ValueError):
+        pipeline_module._parse_records(raw)
