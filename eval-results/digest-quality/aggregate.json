@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:48:16.105831+00:00",
+  "rounds": {
+    "baseline": {
+      "cases": {
+        "case-a-security": {
+          "overall": {
+            "score": 1.0,
+            "score_5": 5.0,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "structure": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "readability": {
+              "score": 1.0,
+              "score_5": 5.0
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\baseline\\case-a-security\\digest.md",
+            "digest_sha256": "af5b4903e8396dd1",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-08",
+              "topic": "网络安全"
+            },
+            "paper_count": 3
+          }
+        },
+        "case-b-federated": {
+          "overall": {
+            "score": 0.975,
+            "score_5": 4.9,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "structure": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "readability": {
+              "score": 0.9,
+              "score_5": 4.6
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\baseline\\case-b-federated\\digest.md",
+            "digest_sha256": "3d921aea957dabe0",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-08",
+              "topic": "联邦"
+            },
+            "paper_count": 1
+          }
+        },
+        "case-c-1107-all": {
+          "overall": {
+            "score": 0.825,
+            "score_5": 4.3,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 0.7,
+              "score_5": 3.8
+            },
+            "structure": {
+              "score": 0.8,
+              "score_5": 4.2
+            },
+            "readability": {
+              "score": 0.8,
+              "score_5": 4.2
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\baseline\\case-c-1107-all\\digest.md",
+            "digest_sha256": "fe6cca047d87b18d",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-07",
+              "topic": null
+            },
+            "paper_count": 1
+          }
+        }
+      },
+      "mean": {
+        "overall_score": 0.9333,
+        "overall_score_5": 4.73,
+        "metrics": {
+          "coverage": 1.0,
+          "accuracy": 0.9,
+          "structure": 0.9333,
+          "readability": 0.9
+        }
+      }
+    },
+    "optimized": {
+      "cases": {
+        "case-a-security": {
+          "overall": {
+            "score": 1.0,
+            "score_5": 5.0,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "structure": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "readability": {
+              "score": 1.0,
+              "score_5": 5.0
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\optimized\\case-a-security\\digest.md",
+            "digest_sha256": "685e54296c410bb1",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-08",
+              "topic": "网络安全"
+            },
+            "paper_count": 3
+          }
+        },
+        "case-b-federated": {
+          "overall": {
+            "score": 1.0,
+            "score_5": 5.0,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "structure": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "readability": {
+              "score": 1.0,
+              "score_5": 5.0
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\optimized\\case-b-federated\\digest.md",
+            "digest_sha256": "4c4a130c40610c7f",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-08",
+              "topic": "联邦"
+            },
+            "paper_count": 1
+          }
+        },
+        "case-c-1107-all": {
+          "overall": {
+            "score": 0.9,
+            "score_5": 4.6,
+            "passed": true
+          },
+          "metrics": {
+            "coverage": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "accuracy": {
+              "score": 1.0,
+              "score_5": 5.0
+            },
+            "structure": {
+              "score": 0.8,
+              "score_5": 4.2
+            },
+            "readability": {
+              "score": 0.8,
+              "score_5": 4.2
+            }
+          },
+          "target": {
+            "digest": "eval-results\\digest-quality\\optimized\\case-c-1107-all\\digest.md",
+            "digest_sha256": "d14868132c93c976",
+            "corpus": "configs\\demo\\papers.json",
+            "scope": {
+              "date": "2026-11-07",
+              "topic": null
+            },
+            "paper_count": 1
+          }
+        }
+      },
+      "mean": {
+        "overall_score": 0.9667,
+        "overall_score_5": 4.87,
+        "metrics": {
+          "coverage": 1.0,
+          "accuracy": 1.0,
+          "structure": 0.9333,
+          "readability": 0.9333
+        }
+      }
+    }
+  },
+  "delta": {
+    "overall_score": 0.0334,
+    "overall_score_5": 0.14
+  }
+}

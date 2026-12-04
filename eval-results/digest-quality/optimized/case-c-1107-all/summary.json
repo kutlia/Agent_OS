@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:48:04.618378+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\optimized\\case-c-1107-all\\digest.md",
+    "digest_sha256": "d14868132c93c976",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-07",
+      "topic": null
+    },
+    "paper_count": 1
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "The brief includes the single source paper P-004 with its title, authors (Xu and Gao), original link, publication date, and a faithful Chinese summary of the abstract. All required structural elements (title, paper list, per-paper summary, link, generation status) are present."
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "The Actual Output faithfully summarizes the single source paper. It includes the title, authors, date, link, and summary text that directly correspond to the Retrieval Context's P-004 entry, with no added claims or distortion. The output also meets the required structure: title, paper list, per-paper summary, original link, and generation status, covering the only paper in scope."
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 0.8,
+      "score_5": 4.2,
+      "passed": true,
+      "reason": "实际输出包含标题、日期、论文清单、逐篇摘要、原文链接与生成状态，覆盖了输入中唯一论文且摘要内容忠实于原文。主要不足是元信息中缺少主题“全部”，且逐篇摘要未按独立分节标题呈现，而是放在统一的“摘要”小节下，结构层次略有不足。"
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 0.8,
+      "score_5": 4.2,
+      "passed": true,
+      "reason": "中文表达通顺自然，术语“侧信道泄漏”与输入一致，摘要忠实于原文，且包含了标题、论文清单、逐篇摘要、原文链接与生成状态。但未单独设置“元信息”小节，作者和日期仅嵌入在摘要中，结构略有偏差；标题在清单和摘要中重复出现，但符合格式要求。"
+    }
+  ],
+  "overall": {
+    "score": 0.9,
+    "score_5": 4.6,
+    "passed": true
+  }
+}

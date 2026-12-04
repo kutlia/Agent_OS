@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:43:34.417925+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\baseline\\case-c-1107-all\\digest.md",
+    "digest_sha256": "fe6cca047d87b18d",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-07",
+      "topic": null
+    },
+    "paper_count": 1
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出完整覆盖了输入中唯一的源论文P-004，未出现遗漏；已列出标题、作者、原文链接与摘要四个必要字段，摘要内容与源摘要一致并附链接，符合评价步骤要求。"
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 0.7,
+      "score_5": 3.8,
+      "passed": true,
+      "reason": "该输出结构完整，包含标题、元信息、论文清单、逐篇摘要、原文链接与生成状态；对P-004的摘要描述忠实于源摘要，未虚构具体方法或结论。但生成状态中声称“按日期检索2026-11-07的论文列表时权限被拒绝”及“可能不完整”，这些信息未出现在检索上下文中，属于额外未经验证的主张，降低了事实一致性。"
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 0.8,
+      "score_5": 4.2,
+      "passed": true,
+      "reason": "The output includes the required title, date, paper list with P-004, a dedicated per-paper summary with original link, and a generation status section. However, the topic metadata inaccurately states '未指定' despite the input specifying '主题：全部', and the generation status is presented globally rather than explicitly inside the per-paper section. These are minor accuracy and structural issues."
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 0.8,
+      "score_5": 4.2,
+      "passed": true,
+      "reason": "该输出完整包含标题、元信息、论文清单、逐篇摘要、原文链接和生成状态，术语与输入一致（如“侧信道泄漏”），中文表达通顺自然。但在P-004摘要中，先转述“侧信道泄漏问题”，随后又原样引用摘要“分析大模型推理服务中的侧信道泄漏”，造成轻微重复；且额外说明“未包含具体方法、实验与结论细节”等元信息稍显冗余，信息密度略有下降。"
+    }
+  ],
+  "overall": {
+    "score": 0.825,
+    "score_5": 4.3,
+    "passed": true
+  }
+}

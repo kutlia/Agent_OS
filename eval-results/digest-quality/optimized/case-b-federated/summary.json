@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:46:33.987197+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\optimized\\case-b-federated\\digest.md",
+    "digest_sha256": "4c4a130c40610c7f",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-08",
+      "topic": "联邦"
+    },
+    "paper_count": 1
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "源论文仅1篇，实际输出完整列出了该论文，无遗漏。论文的标题、作者、原文链接和摘要四个字段均包含：标题在清单和摘要中，作者在摘要段落中标注为 Chen 和 Zhao，原文链接在清单中，摘要内容与输入一致。信息完整度高。"
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出准确概括了检索上下文中的唯一论文 P-002，摘要内容与原文一致：研究联邦学习在拜占庭攻击下的鲁棒聚合策略，面向网络安全场景，作者 Chen 和 Zhao，日期 2026-11-08，未引入新信息或与原文冲突。结构包含标题、日期、主题、论文清单、逐篇摘要、原文链接和生成状态，符合简报要求。"
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "Actual Output 包含了标题、日期与主题等元信息，论文清单完整列出 P-002 及其原文链接，摘要部分忠实反映了原文摘要并补充作者与发表日期，且包含生成状态。仅有一篇论文，逐篇摘要与清单对应清晰，无遗漏或错误。"
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "输出完整覆盖了输入论文，结构包含标题、日期、主题、论文清单、逐篇摘要、原文链接和生成状态；摘要忠实于原文，术语“联邦学习”“拜占庭攻击”“鲁棒聚合策略”等与输入一致；中文表达通顺自然，无重复段落或空话套话。"
+    }
+  ],
+  "overall": {
+    "score": 1.0,
+    "score_5": 5.0,
+    "passed": true
+  }
+}

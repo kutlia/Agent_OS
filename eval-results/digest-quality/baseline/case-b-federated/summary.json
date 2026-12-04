@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:41:27.942236+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\baseline\\case-b-federated\\digest.md",
+    "digest_sha256": "3d921aea957dabe0",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-08",
+      "topic": "联邦"
+    },
+    "paper_count": 1
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "源论文列表中的唯一论文 P-002 已被完整列出，且实际输出同时提供了标题、作者、原文链接和摘要四项信息，无遗漏或缺失，覆盖与信息完整度均符合要求。"
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "The actual output faithfully reproduces the source abstract for P-002 without distortion, includes all required structural elements (title, meta info, paper list, per-paper summary, original link, generation status), and adds no unsupported paper-level claims. The generation status note about permission issues is meta-information appropriate to the required '生成状态' section and does not contradict the source."
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出完整包含标题（含日期）、元信息（日期、主题、范围、论文数量）、论文清单（P-002，标题与链接准确）、逐篇摘要分节（P-002 标题、作者、原文链接、摘要），以及明确的生成状态。清单与输入提供的一篇论文完全对应，无遗漏或重复，结构层次清晰，符合全部评估步骤要求。"
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 0.9,
+      "score_5": 4.6,
+      "passed": true,
+      "reason": "The output is well-structured and covers all required fields: title, metadata, paper list, per-paper abstract with author/link, and generation status. Chinese expression is natural and faithful to the source abstract, e.g., '该论文研究联邦学习在拜占庭攻击下的鲁棒聚合策略，面向网络安全场景.' Terminology is consistent ('联邦学习' used consistently). No repetition or empty boilerplate, except the range field '2026-11-08:联邦' is slightly terse but not incorrect. The generation status note about permission denied is relevant and adds transparency. Minor formatting awkwardness in range metadata prevents a perfect score."
+    }
+  ],
+  "overall": {
+    "score": 0.975,
+    "score_5": 4.9,
+    "passed": true
+  }
+}

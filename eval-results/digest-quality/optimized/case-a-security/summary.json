@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:45:14.757727+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\optimized\\case-a-security\\digest.md",
+    "digest_sha256": "685e54296c410bb1",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-08",
+      "topic": "网络安全"
+    },
+    "paper_count": 3
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出完整列出了输入中的全部三篇源论文（P-001、P-002、P-003），每篇均包含标题、作者、原文链接和摘要四项信息，且摘要内容忠实于给定源摘要，覆盖度与信息完整性均完全匹配。"
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "The actual output faithfully summarizes all three papers without introducing unsupported claims about methods, data, or conclusions. It includes the required structure (title, meta, list, per-paper summaries, links, generation status) and accurately conveys each source abstract: GNN intrusion detection with recall improvement, robust federated aggregation under Byzantine attacks, and prompt injection/permission restriction in tool-using agents. No factual distortions or hallucinated specific numbers were found."
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "该输出完整包含标题、日期、主题、论文数量等元信息；论文清单覆盖全部3篇输入论文且无遗漏，逐篇摘要分节编号与清单对应，每篇均含作者、摘要和原文链接，生成状态明确。整体版式层次清晰，仅论文清单顺序与输入顺序不同，但未影响完整性与忠实性。"
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出完整覆盖了输入中的三篇论文，结构包含标题、元信息、论文清单、逐篇摘要、原文链接与生成状态，符合要求。摘要忠实于原文且表达自然，术语如“拜占庭攻击”“提示注入”“图神经网络”等与输入一致，无语句不通顺或术语前后不一致问题。输出在保持信息密度的同时未堆砌空话套话，仅对原文摘要做了简洁的引入性改写，未发现机械复制无关段落。"
+    }
+  ],
+  "overall": {
+    "score": 1.0,
+    "score_5": 5.0,
+    "passed": true
+  }
+}

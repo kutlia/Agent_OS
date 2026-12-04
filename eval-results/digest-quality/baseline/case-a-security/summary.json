@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:40:03.251084+00:00",
+  "platform": {
+    "name": "DeepEval",
+    "method": "G-Eval",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "target": {
+    "digest": "eval-results\\digest-quality\\baseline\\case-a-security\\digest.md",
+    "digest_sha256": "af5b4903e8396dd1",
+    "corpus": "configs\\demo\\papers.json",
+    "scope": {
+      "date": "2026-11-08",
+      "topic": "网络安全"
+    },
+    "paper_count": 3
+  },
+  "threshold": 0.5,
+  "metrics": [
+    {
+      "key": "coverage",
+      "name": "覆盖度",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "简报完整列出了全部3篇源论文（P-001、P-002、P-003），无遗漏；每篇论文均包含标题、作者、原文链接和摘要四项信息，且内容与输入完全一致、摘要忠实原文；结构包含标题、元信息、论文清单、逐篇摘要、原文链接与生成状态，覆盖率和信息完整性均达到满分。"
+    },
+    {
+      "key": "accuracy",
+      "name": "准确性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出中的逐篇摘要完全复现或同义转述了检索上下文提供的三篇论文摘要，未添加任何关于方法、数据或结论的额外主张；标题、作者、链接、日期等元信息均与源论文一致，且结构完整，符合简报要求。"
+    },
+    {
+      "key": "structure",
+      "name": "结构",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "The output includes all required metadata (title, date, topic, generation status) and correctly lists all three source papers with their links and dedicated per-paper abstract sections, preserving the original summaries. The structure is logically ordered with clear headings for metadata, paper list, summaries, and generation status."
+    },
+    {
+      "key": "readability",
+      "name": "可读性",
+      "score": 1.0,
+      "score_5": 5.0,
+      "passed": true,
+      "reason": "实际输出完整覆盖三篇论文，包含标题、元信息、论文清单、逐篇摘要、原文链接与生成状态，结构符合要求；各篇摘要与输入完全一致，中文术语统一且表达自然流畅；论文清单与逐篇摘要间存在标题、作者、链接的重复，但属于要求的结构性重复，无多余冗余；元信息与生成状态无空泛套话，信息密度高。仅“范围”行写法略简，但不影响整体质量。"
+    }
+  ],
+  "overall": {
+    "score": 1.0,
+    "score_5": 5.0,
+    "passed": true
+  }
+}

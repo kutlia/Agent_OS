@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T11:48:46Z",
+  "environment": {
+    "provider": "DeepSeek",
+    "base_url": "https://api.deepseek.com/v1",
+    "generation_model": "deepseek-chat",
+    "judge_model": "deepseek-v4-pro"
+  },
+  "digest_runs": [
+    {"round": "baseline", "case": "case-a-security", "date": "2026-11-08", "topic": "网络安全", "status": "succeeded", "paper_count": 3, "run_count": 4, "elapsed_s": 12},
+    {"round": "baseline", "case": "case-b-federated", "date": "2026-11-08", "topic": "联邦", "status": "succeeded", "paper_count": 1, "run_count": 4, "elapsed_s": 13},
+    {"round": "baseline", "case": "case-c-1107-all", "date": "2026-11-07", "topic": "", "status": "succeeded", "paper_count": 1, "run_count": 4, "elapsed_s": 13},
+    {"round": "optimized", "case": "case-a-security", "date": "2026-11-08", "topic": "网络安全", "status": "succeeded", "paper_count": 3, "run_count": 4, "elapsed_s": 12},
+    {"round": "optimized", "case": "case-b-federated", "date": "2026-11-08", "topic": "联邦", "status": "succeeded", "paper_count": 1, "run_count": 4, "elapsed_s": 12},
+    {"round": "optimized", "case": "case-c-1107-all", "date": "2026-11-07", "topic": "", "status": "succeeded", "paper_count": 1, "run_count": 4, "elapsed_s": 11}
+  ],
+  "defects_found_and_fixed": [
+    {"id": "history-tool-role", "symptom": "历史观察以 tool 角色回填但缺少 tool_call_id，兼容接口返回 422", "fix": "观察改为用户消息回填", "covered_by": "tests/unit/exec/test_runtime.py"},
+    {"id": "tool-calls-precedence", "symptom": "模型同时返回文本与工具调用时响应构造失败", "fix": "工具调用优先，文本忽略", "covered_by": "tests/unit/exec/test_llm.py"},
+    {"id": "json-parse-robustness", "symptom": "模型在 JSON 数组外附带说明文字导致解析失败", "fix": "按方括号区间提取数组", "covered_by": "tests/unit/apps/test_pipeline.py"},
+    {"id": "corpus-topic-mismatch", "symptom": "演示语料未包含主题词导致检索结果为空", "fix": "补充语料摘要中的主题词", "covered_by": "configs/demo/papers.json"}
+  ],
+  "system_tests": {
+    "total": 285,
+    "passed": 285,
+    "coverage_percent": 93
+  }
+}
