@@ -7,12 +7,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from agentos.core.clock import ClockPort
 from agentos.core.config import SchedulerConfig
-from agentos.core.models import TERMINAL_STATUSES, Event, RunOutcome, Trigger, TriggerKind, new_id
+from agentos.core.models import (
+    TERMINAL_STATUSES,
+    Event,
+    RunOutcome,
+    RunStatus,
+    Trigger,
+    TriggerKind,
+    new_id,
+)
 from agentos.core.ports import RuntimePort, StateStorePort
 
 
@@ -25,6 +33,8 @@ class _QueueItem:
     priority: int
     sequence: int
     wait_ticks: int = 0
+    attempt: int = 0
+    ready_at: datetime | None = None
 
 
 class Scheduler:
@@ -48,6 +58,8 @@ class Scheduler:
     6. fire_event 为订阅该事件名的全部触发器提交 run，返回新 run_id 列表，
        并写一条 kind="trigger" 事件。
     7. pending_count 返回就绪队列长度。
+    8. run 以失败终止且重试次数未达 retry_limit 时，按 retry_backoff_s 对应间隔
+       新建 run 并延迟入队；达到上限后不再重试。重试写一条 kind="retry" 的事件。
     """
 
     def __init__(
@@ -122,23 +134,60 @@ class Scheduler:
         self._fire_dependencies()
 
         outcomes: list[RunOutcome] = []
-        for _ in range(min(self._config.max_concurrent_runs, len(self._queue))):
+        for _ in range(min(self._config.max_concurrent_runs, len(self._ready_items(current)))):
+            ready = self._ready_items(current)
+            if not ready:
+                break
             item = min(
-                self._queue,
+                ready,
                 key=lambda queued: (-self._effective_priority(queued), queued.sequence),
             )
             self._queue.remove(item)
-            outcomes.append(
-                self._runtime.start(
-                    agent=item.agent,
-                    goal=item.goal,
-                    params=item.params,
-                    run_id=item.run_id,
-                )
+            outcome = self._runtime.start(
+                agent=item.agent,
+                goal=item.goal,
+                params=item.params,
+                run_id=item.run_id,
             )
+            outcomes.append(outcome)
+            self._schedule_retry(item, outcome, current)
         for item in self._queue:
             item.wait_ticks += 1
         return outcomes
+
+    def _ready_items(self, now: datetime) -> list[_QueueItem]:
+        return [item for item in self._queue if item.ready_at is None or item.ready_at <= now]
+
+    def _schedule_retry(self, item: _QueueItem, outcome: RunOutcome, now: datetime) -> None:
+        if outcome.status is not RunStatus.FAILED or item.attempt >= self._config.retry_limit:
+            return
+        delay = self._config.retry_backoff_s[item.attempt]
+        record = self._store.create_run(agent=item.agent, goal=item.goal, params=item.params)
+        self._queue.append(
+            _QueueItem(
+                run_id=record.run_id,
+                agent=item.agent,
+                goal=item.goal,
+                params=item.params,
+                priority=item.priority,
+                sequence=self._sequence,
+                attempt=item.attempt + 1,
+                ready_at=now + timedelta(seconds=delay),
+            )
+        )
+        self._sequence += 1
+        self._store.append_event(
+            Event(
+                event_id=new_id("evt"),
+                kind="retry",
+                run_id=record.run_id,
+                payload={
+                    "origin_run_id": item.run_id,
+                    "attempt": item.attempt + 1,
+                    "delay_s": delay,
+                },
+            )
+        )
 
     def pending_count(self) -> int:
         return len(self._queue)

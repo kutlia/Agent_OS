@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
@@ -105,6 +106,7 @@ class AgentOS:
                 executor=executor,
                 clock=self._clock,
                 config=self._config.runtime,
+                llm_gate=threading.BoundedSemaphore(self._config.scheduler.max_llm_concurrency),
             )
             self._scheduler = Scheduler(
                 runtime=self._runtime,

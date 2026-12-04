@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
@@ -19,6 +20,7 @@ from agentos.core.models import (
     ChatMessage,
     Checkpoint,
     Event,
+    LLMResponse,
     RunOutcome,
     RunRecord,
     RunStatus,
@@ -47,7 +49,8 @@ class Runtime:
     2. 进入循环前把状态置为 RUNNING，写一条 kind="run"、payload.action="start" 的事件。
     3. 每轮依次执行：
        a. 组装上下文：系统提示、目标、最近若干步的动作与观察，
-          以及 memory.recall(owner=agent) 召回的条目；
+          以及 memory.recall(owner=agent) 召回的条目；上下文按 context_token_budget
+          裁剪，超出预算时从最旧的步骤开始丢弃，目标与系统提示始终保留；
        b. 调用 llm.complete，tools 取 registry.schemas()，温度与最大长度取自配置；
        c. 返回 final 非空时成功终止，termination=GOAL_DONE，result 为 final；
        d. tool_calls 与 final 同时为空时抛出 LLMError；
@@ -69,8 +72,10 @@ class Runtime:
     10. confirm 仅在 WAITING_CONFIRM 状态可用，否则抛出 ConfirmationError。
         approved 为真时以 preapproved=True 执行挂起调用并继续循环；
         approved 为假时把该调用记为被拒绝的观察并继续循环。
+        自挂起时刻起超过 confirm_timeout_s 时按拒绝处理，观察记为 confirmation_timeout。
     11. cancel 对终态 run 抛出 InvalidTransitionError；否则置为 CANCELLED 并返回。
     12. 每一步写入一条 state_hash：对 "run_id:step_no" 做 SHA-256 并取前 16 位。
+    13. llm_gate 非空时，每次模型调用先获取该信号量，用于限制全局并发的模型请求数。
     """
 
     def __init__(
@@ -83,6 +88,7 @@ class Runtime:
         executor: ToolExecutorPort,
         clock: ClockPort,
         config: RuntimeConfig | None = None,
+        llm_gate: threading.Semaphore | None = None,
     ) -> None:
         self._store = store
         self._memory = memory
@@ -91,6 +97,7 @@ class Runtime:
         self._executor = executor
         self._clock = clock
         self._config = config or RuntimeConfig()
+        self._llm_gate = llm_gate
 
     def start(
         self,
@@ -129,6 +136,13 @@ class Runtime:
         if not pending:
             raise ConfirmationError(f"run 缺少待确认调用: {run_id}")
 
+        suspended_at = checkpoint.payload.get("suspended_at") if checkpoint else None
+        timed_out = isinstance(suspended_at, (int, float)) and (
+            self._clock.monotonic() - float(suspended_at) > self._config.confirm_timeout_s
+        )
+        if timed_out:
+            approved = False
+
         calls = [self._load_call(item) for item in pending]
         record = self._save_record(record, status=RunStatus.RUNNING)
         outcomes: list[tuple[ToolCall, ToolOutcome]] = []
@@ -143,13 +157,14 @@ class Runtime:
         else:
             from agentos.core.models import PermissionDecision, ToolResult
 
+            error = "confirmation_timeout" if timed_out else "confirmation_denied"
             outcomes.append(
                 (
                     first,
                     ToolOutcome(
                         decision=PermissionDecision.DENY,
                         executed=False,
-                        result=ToolResult(ok=False, error="confirmation_denied"),
+                        result=ToolResult(ok=False, error=error),
                     ),
                 )
             )
@@ -174,12 +189,7 @@ class Runtime:
     def _drive(self, record: RunRecord, *, started_at: float) -> RunOutcome:
         try:
             while True:
-                response = self._llm.complete(
-                    messages=self._messages(record),
-                    tools=self._registry.schemas(),
-                    temperature=self._config.temperature,
-                    max_tokens=self._config.max_tokens,
-                )
+                response = self._complete(record)
                 if response.final is not None:
                     record = self._save_record(
                         record,
@@ -255,27 +265,58 @@ class Runtime:
         return record
 
     def _messages(self, record: RunRecord) -> list[ChatMessage]:
-        messages = [
+        head = [
             ChatMessage(role="system", content="你是 AgentOS 管理的智能体。请使用工具完成目标。"),
             ChatMessage(role="user", content=f"目标：{record.goal}"),
         ]
-        for step in self._store.list_steps(record.run_id):
-            messages.append(
-                ChatMessage(
-                    role="assistant",
-                    content=f"动作：{step.action} 参数：{json.dumps(step.arguments, ensure_ascii=False)}",
-                )
-            )
-            messages.append(ChatMessage(role="tool", content=f"观察：{step.observation}"))
+        used = sum(len(message.content) for message in head)
+        budget = self._config.context_token_budget
+
+        tail: list[ChatMessage] = []
         memories = self._memory.recall(owner=record.agent)
         if memories:
-            messages.append(
-                ChatMessage(
-                    role="system",
-                    content="相关记忆：\n" + "\n".join(f"{item.key}: {item.value}" for item in memories),
-                )
+            memory_message = ChatMessage(
+                role="system",
+                content="相关记忆：\n" + "\n".join(f"{item.key}: {item.value}" for item in memories),
             )
-        return messages
+            if used + len(memory_message.content) <= budget:
+                tail.append(memory_message)
+                used += len(memory_message.content)
+
+        pairs: list[list[ChatMessage]] = []
+        for step in self._store.list_steps(record.run_id):
+            pairs.append(
+                [
+                    ChatMessage(
+                        role="assistant",
+                        content=f"动作：{step.action} 参数：{json.dumps(step.arguments, ensure_ascii=False)}",
+                    ),
+                    ChatMessage(role="tool", content=f"观察：{step.observation}"),
+                ]
+            )
+        selected: list[list[ChatMessage]] = []
+        for pair in reversed(pairs):
+            cost = sum(len(message.content) for message in pair)
+            if used + cost > budget:
+                break
+            selected.append(pair)
+            used += cost
+        history = [message for pair in reversed(selected) for message in pair]
+        return [*head, *history, *tail]
+
+    def _complete(self, record: RunRecord) -> LLMResponse:
+        if self._llm_gate is None:
+            return self._invoke(record)
+        with self._llm_gate:
+            return self._invoke(record)
+
+    def _invoke(self, record: RunRecord) -> LLMResponse:
+        return self._llm.complete(
+            messages=self._messages(record),
+            tools=self._registry.schemas(),
+            temperature=self._config.temperature,
+            max_tokens=self._config.max_tokens,
+        )
 
     def _limit_reason(
         self,
@@ -302,7 +343,10 @@ class Runtime:
                 run_id=record.run_id,
                 step_no=record.step_count,
                 state_hash=self._state_hash(record.run_id, record.step_count),
-                payload={"pending_calls": [self._dump_call(call) for call in pending_calls]},
+                payload={
+                    "pending_calls": [self._dump_call(call) for call in pending_calls],
+                    "suspended_at": self._clock.monotonic(),
+                },
             )
         )
 
