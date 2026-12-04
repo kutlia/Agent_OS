@@ -88,3 +88,25 @@ def test_close_is_idempotent(tmp_path: Path) -> None:
     kernel.run(agent="search_agent", goal="生成简报")
     kernel.close()
     kernel.close()
+
+
+def test_close_releases_memory_component(tmp_path: Path) -> None:
+    from tests.fakes import InMemoryMemory
+
+    closed: list[bool] = []
+
+    class TrackingMemory(InMemoryMemory):
+        def close(self) -> None:
+            closed.append(True)
+
+    policy = PermissionPolicy(
+        roles={"search_agent": RolePolicy(role="search_agent", default=PermissionDecision.ALLOW)}
+    )
+    kernel = AgentOS(
+        llm=ScriptedLLM([LLMResponse(final="完成")]),
+        config=KernelConfig(db_path=str(tmp_path / "kernel.db")),
+        permission=PolicyPermissionEngine(policy),
+        memory=TrackingMemory(),
+    )
+    kernel.close()
+    assert closed == [True]

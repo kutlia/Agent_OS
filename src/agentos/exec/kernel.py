@@ -172,9 +172,10 @@ class AgentOS:
         if self._closed:
             return
         self.store.close()
-        close_bus = getattr(self.bus, "close", None)
-        if callable(close_bus):
-            close_bus()
+        for component in (self._memory, self.bus):
+            close = getattr(component, "close", None)
+            if callable(close):
+                close()
         self._closed = True
 
     def _require_runtime(self) -> RuntimePort:
