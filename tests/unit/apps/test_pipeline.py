@@ -62,6 +62,12 @@ class FakeKernel:
         raise NotImplementedError
 
 
+def write_corpus(tmp_path: Path) -> Path:
+    path = tmp_path / "papers.json"
+    path.write_text('{"papers": []}', encoding="utf-8")
+    return path
+
+
 def build(statuses: Sequence[RunStatus], tmp_path: Path) -> tuple[DigestPipeline, FakeKernel, InMemoryBus]:
     kernel = FakeKernel(statuses)
     bus = InMemoryBus()
@@ -69,7 +75,7 @@ def build(statuses: Sequence[RunStatus], tmp_path: Path) -> tuple[DigestPipeline
         kernel,
         bus=bus,
         output_dir=str(tmp_path / "out"),
-        corpus_path=str(tmp_path / "papers.json"),
+        corpus_path=str(write_corpus(tmp_path)),
     )
     return pipeline, kernel, bus
 
@@ -126,10 +132,10 @@ def test_duplicate_tool_registration_propagates(tmp_path: Path) -> None:
     kernel.registry = StubRegistry(
         [ToolSpec(name="search_papers", description="已存在", handler=lambda **_: None)]
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="search_papers"):
         DigestPipeline(
             kernel,
             bus=InMemoryBus(),
             output_dir=str(tmp_path / "out"),
-            corpus_path=str(tmp_path / "papers.json"),
+            corpus_path=str(write_corpus(tmp_path)),
         )
