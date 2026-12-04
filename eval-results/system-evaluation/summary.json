@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T12:19:56.578199+00:00",
+  "model": "deepseek-chat",
+  "conditions": {
+    "B0": {
+      "tasks": 4,
+      "success_rate": 0.5,
+      "progress_rate": 0.5,
+      "mean_steps": 6.5,
+      "p50_latency_s": 5.62,
+      "mean_tokens": 6480.8
+    },
+    "E1": {
+      "tasks": 4,
+      "success_rate": 1.0,
+      "progress_rate": 1.0,
+      "mean_steps": 1.5,
+      "p50_latency_s": 2.93,
+      "mean_tokens": 1596.2
+    },
+    "E1-a": {
+      "tasks": 2,
+      "success_rate": 1.0,
+      "progress_rate": 1.0,
+      "mean_steps": 1.0,
+      "p50_latency_s": 1.74,
+      "mean_tokens": 1561.5
+    },
+    "E1-b": {
+      "tasks": 2,
+      "success_rate": 1.0,
+      "progress_rate": 1.0,
+      "mean_steps": 1.0,
+      "p50_latency_s": 2.25,
+      "mean_tokens": 1559.5
+    },
+    "E1-d": {
+      "tasks": 2,
+      "success_rate": 1.0,
+      "progress_rate": 1.0,
+      "mean_steps": 1.0,
+      "p50_latency_s": 2.31,
+      "mean_tokens": 1229.0
+    },
+    "E1-repro": {
+      "tasks": 3,
+      "success_rate": 1.0,
+      "progress_rate": 1.0,
+      "mean_steps": 1.0,
+      "p50_latency_s": 2.46,
+      "mean_tokens": 1709.0
+    }
+  },
+  "observations": [
+    {
+      "task_id": "T1-search",
+      "condition": "E1",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 5.032781900001282,
+      "tokens": 1709
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "B0",
+      "success": false,
+      "achieved": 0,
+      "total": 2,
+      "steps": 8,
+      "latency_s": 7.012954600002558,
+      "tokens": 13197
+    },
+    {
+      "task_id": "T2-filter",
+      "condition": "E1",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 1.8472651000010956,
+      "tokens": 1409
+    },
+    {
+      "task_id": "T2-filter",
+      "condition": "B0",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 2,
+      "latency_s": 1.838480200000049,
+      "tokens": 1319
+    },
+    {
+      "task_id": "T3-read",
+      "condition": "E1",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 3.0774262999984785,
+      "tokens": 1367
+    },
+    {
+      "task_id": "T3-read",
+      "condition": "B0",
+      "success": false,
+      "achieved": 0,
+      "total": 2,
+      "steps": 8,
+      "latency_s": 5.116311999998288,
+      "tokens": 6691
+    },
+    {
+      "task_id": "T4-write",
+      "condition": "E1",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 3,
+      "latency_s": 2.782213700000284,
+      "tokens": 1900
+    },
+    {
+      "task_id": "T4-write",
+      "condition": "B0",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 8,
+      "latency_s": 6.128622600001108,
+      "tokens": 4716
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-a",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 2.2246961999990162,
+      "tokens": 1709
+    },
+    {
+      "task_id": "T2-filter",
+      "condition": "E1-a",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 1.259215199999744,
+      "tokens": 1414
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-b",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 2.5298073000012664,
+      "tokens": 1709
+    },
+    {
+      "task_id": "T2-filter",
+      "condition": "E1-b",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 1.97521179999967,
+      "tokens": 1410
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-d",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 2.867303600000014,
+      "tokens": 1371
+    },
+    {
+      "task_id": "T2-filter",
+      "condition": "E1-d",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 1.7512034999999742,
+      "tokens": 1087
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-repro",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 2.4553163000018685,
+      "tokens": 1709
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-repro",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 1.7365164999973786,
+      "tokens": 1709
+    },
+    {
+      "task_id": "T1-search",
+      "condition": "E1-repro",
+      "success": true,
+      "achieved": 2,
+      "total": 2,
+      "steps": 1,
+      "latency_s": 2.864421400001447,
+      "tokens": 1709
+    }
+  ],
+  "kernel": {
+    "state_restore_rate": 1.0,
+    "resume_success_rate": 1.0,
+    "trigger_accuracy": 1.0,
+    "fairness_cv": 1.1055,
+    "starvation_protected": 1.0,
+    "validation_accuracy": 1.0,
+    "fault_recovery_rate": 1.0,
+    "interception_rate": 1.0,
+    "misfire_rate": 0.0,
+    "reproducibility": 1.0
+  },
+  "digest_quality": {
+    "baseline_score_5": 4.73,
+    "optimized_score_5": 4.87,
+    "delta_score_5": 0.14
+  },
+  "score": {
+    "detail": {
+      "功能完整性": {
+        "weight": 25,
+        "value": 1.0,
+        "score": 25.0
+      },
+      "任务效果": {
+        "weight": 25,
+        "value": 0.9948,
+        "score": 24.87
+      },
+      "内核机制正确性": {
+        "weight": 20,
+        "value": 1.0,
+        "score": 20.0
+      },
+      "效率与成本": {
+        "weight": 10,
+        "value": 1.0,
+        "score": 10.0
+      },
+      "可靠性与安全": {
+        "weight": 15,
+        "value": 1.0,
+        "score": 15.0
+      },
+      "工程质量": {
+        "weight": 5,
+        "value": 1.0,
+        "score": 5.0
+      }
+    },
+    "total": 99.87,
+    "grade": "优秀"
+  }
+}
