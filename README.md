@@ -6,7 +6,7 @@
 
 项目已实现完成：契约层冻结，三个模块全部实现，论文简报应用与评测器可运行。
 
-277 条测试全部通过，语句覆盖率 93%。`ruff check`、`ruff format --check`、`mypy --strict` 无问题，CI 三个必需检查在 Python 3.11 与 3.12 上全绿。
+285 条测试全部通过，语句覆盖率 93%。`ruff check`、`ruff format --check`、`mypy --strict` 无问题，CI 三个必需检查在 Python 3.11 与 3.12 上全绿。简报质量经 DeepEval 的 G-Eval 方法测评，两轮均分为 4.73 与 4.87（五分制），结果见 `eval-results/` 与 `docx/07-测评报告.md`。
 
 ## 2 目录结构
 
@@ -24,7 +24,13 @@ agent-os/
 │   ├── permission.yaml       权限策略样例
 │   ├── demo/papers.json      演示用离线语料
 │   └── eval/suite.json       评测用例集
-├── scripts/check.ps1         一键质量门禁
+├── scripts/                  本地脚本
+│   ├── check.ps1             一键质量门禁
+│   ├── evaluate_digest.py    简报质量测评
+│   └── summarize_eval.py     测评结果汇总
+├── eval-results/             测评结果
+│   ├── digest-quality/       两轮测评的简报、评分与汇总
+│   └── functional/           真实接口生成记录与缺陷清单
 ├── src/agentos/
 │   ├── core/                 冻结契约层
 │   ├── exec/                 执行平面（成员 A）
@@ -49,6 +55,7 @@ agent-os/
 | `docx/04-接口规范.md` | 冻结接口：数据结构、异常、端口、执行语义、应用接口 |
 | `docx/05-测试规范.md` | 测试分层、测试替身、覆盖矩阵、运行方式、质量门禁 |
 | `docx/06-项目说明.md` | 项目介绍：定位、系统结构、核心概念、服务说明、端到端流程、使用与演示 |
+| `docx/07-测评报告.md` | 质量测评：平台与方法、用例、两轮结果、结论与复现方式 |
 
 ## 4 模块与负责人
 
@@ -74,7 +81,8 @@ python -m venv .venv
 
 1. `server` 提供只读状态面板所需的 FastAPI 与测试客户端。
 2. `plots` 提供评测绘图所需的 matplotlib。
-3. `dev` 提供 pytest、ruff、mypy 与 YAML 类型存根。
+3. `eval` 提供简报质量测评所需的 DeepEval。
+4. `dev` 提供 pytest、ruff、mypy 与 YAML 类型存根。
 
 全部依赖为纯 Python 包，无编译扩展与版本冲突，因此不提供容器化运行环境。
 
