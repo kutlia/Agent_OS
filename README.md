@@ -4,9 +4,9 @@
 
 ## 1 项目状态
 
-初始化阶段已完成：目录结构、冻结契约层、三个模块的接口骨架、完整测试用例、工程文档与质量门禁。
+项目已实现完成：契约层冻结，三个模块全部实现，论文简报应用与评测器可运行。
 
-当前测试处于红灯状态，原因是为各模块预留的接口桩抛出 `NotImplementedError`。这是预期状态，实现完成后转绿。
+274 条测试全部通过，语句覆盖率 92%。`ruff check`、`ruff format --check`、`mypy --strict` 无问题，CI 三个必需检查在 Python 3.11 与 3.12 上全绿。
 
 ## 2 目录结构
 
@@ -15,12 +15,15 @@ agent-os/
 ├── README.md                 本文件，项目入口
 ├── pyproject.toml            包定义、依赖、pytest/ruff/mypy 配置
 ├── .gitignore
-├── .github/workflows/ci.yml  持续集成工作流
+├── .github/
+│   ├── workflows/ci.yml      持续集成工作流
+│   └── pull_request_template.md  合并请求模板
 ├── docx/                     全部文档
 ├── configs/                  运行配置与策略
 │   ├── kernel.yaml           内核配置样例
 │   ├── permission.yaml       权限策略样例
-│   └── demo/papers.json      演示用离线语料
+│   ├── demo/papers.json      演示用离线语料
+│   └── eval/suite.json       评测用例集
 ├── scripts/check.ps1         一键质量门禁
 ├── src/agentos/
 │   ├── core/                 冻结契约层
@@ -28,7 +31,7 @@ agent-os/
 │   ├── state/                状态平面（成员 B）
 │   ├── control/              管控平面（成员 C）
 │   ├── apps/                 演示应用与只读面板（成员 C）
-│   └── eval/                 评测指标（成员 C）
+│   └── eval/                 评测指标、用例集、汇总与绘图（成员 C）
 └── tests/
     ├── fakes.py              测试替身
     ├── conftest.py           公共夹具
@@ -53,7 +56,7 @@ agent-os/
 | --- | --- | --- | --- |
 | 执行平面 | `src/agentos/exec/` | 成员 A | 模型接入、执行管理、任务调度、内核装配 |
 | 状态平面 | `src/agentos/state/` | 成员 B | 状态存储、三层记忆、消息总线与共享状态 |
-| 管控平面 | `src/agentos/control/`、`apps/`、`eval/` | 成员 C | 工具运行时、权限控制、简报应用、评测指标 |
+| 管控平面 | `src/agentos/control/`、`apps/`、`eval/` | 成员 C | 工具运行时、权限控制、简报应用、评测用例集与指标 |
 | 契约层 | `src/agentos/core/` | 冻结 | 数据模型、异常、端口、配置、时钟 |
 
 依赖方向为 `core ← state ← control ← exec ← apps`，跨模块调用只允许经过 `core/ports.py` 中的 Protocol。
@@ -105,7 +108,7 @@ $env:OPENAI_BASE_URL = "https://api.deepseek.com/v1"
 
 ## 7 接口冻结
 
-1. 接口规范版本为 v1.0，对应 `src/agentos/core/ports.py`。
+1. 接口规范版本为 v1.1，对应 `src/agentos/core/ports.py`。
 2. `src/agentos/core/` 为冻结层，三个模块均不得修改。
 3. 契约测试 `tests/integration/test_interface_contract.py` 校验实现类的端口方法与参数名，签名不符即失败。
 4. 变更接口需按 `docx/04-接口规范.md` 第 8 节流程升版本，并同步修改实现、文档与契约测试。
